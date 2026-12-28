@@ -1,0 +1,12 @@
+let storage = "replacewithlabaccount";
+StorageBlobLogs
+| where TimeGenerated > ago(24h) and AccountName == storage
+| where OperationName == "DeleteBlob" and StatusCode == "202"
+| where Uri contains "/financial-records/"
+| extend Document=tostring(split(Uri, "?")[0])
+| summarize DocumentsDeleted=dcount(Document), FirstActivity=min(TimeGenerated),
+    LastActivity=max(TimeGenerated) by RequesterObjectId, AuthenticationType, bin(TimeGenerated, 5m)
+| where DocumentsDeleted >= 10
+| extend Severity="High", IncidentType="Mass Blob Deletion",
+    DurationSeconds=datetime_diff("second", LastActivity, FirstActivity)
+| project IncidentType, Severity, DocumentsDeleted, DurationSeconds, AuthenticationType, FirstActivity, LastActivity

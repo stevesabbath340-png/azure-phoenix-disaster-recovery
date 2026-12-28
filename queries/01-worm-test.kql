@@ -1,0 +1,6 @@
+let storage = "replacewithlabaccount";
+StorageBlobLogs
+| where TimeGenerated > ago(1h) and AccountName == storage
+| where tostring(split(Uri, "?")[0]) endswith_cs "/protected-archive/worm-test.txt"
+| project TimeGenerated, OperationName, AuthenticationType, StatusCode, StatusText
+| order by TimeGenerated asc

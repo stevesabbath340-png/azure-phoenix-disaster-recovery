@@ -1,0 +1,7 @@
+let storage = "replacewithlabaccount";
+StorageBlobLogs
+| where TimeGenerated > ago(24h) and AccountName == storage
+| where OperationName == "DeleteBlob" and Uri contains "/financial-records/meridian-"
+| extend Document = tostring(split(tostring(split(Uri, "?")[0]), "/")[-1])
+| project TimeGenerated, Document, AuthenticationType, StatusCode, StatusText
+| order by TimeGenerated asc

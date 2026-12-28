@@ -1,0 +1,12 @@
+let storage = "replacewithlabaccount";
+let startTime = datetime(2026-12-22T13:10:00Z);
+let endTime = datetime(2026-12-22T13:26:00Z);
+StorageBlobLogs
+| where TimeGenerated between (startTime .. endTime) and AccountName == storage
+| where Uri contains "/financial-records/meridian-"
+| where OperationName in ("DeleteBlob", "PutBlob", "GetBlob") and StatusCode startswith "2"
+| extend Activity=case(OperationName == "DeleteBlob", "01 - Deletion",
+    OperationName == "PutBlob", "02 - Restoration writes", "03 - Validation reads")
+| summarize Events=count() by bin(TimeGenerated, 30s), Activity
+| order by TimeGenerated asc
+| render columnchart with (title="PHOENIX - Incident and Recovery Timeline", xtitle="Time (UTC)", ytitle="Storage operations")

@@ -1,0 +1,9 @@
+let storage = "replacewithlabaccount";
+StorageBlobLogs
+| where TimeGenerated > ago(24h) and AccountName == storage
+| where OperationName == "DeleteBlob" and StatusCode == "202"
+| where Uri contains "/financial-records/meridian-"
+| summarize Requests=count(), FirstEvent=min(TimeGenerated), LastEvent=max(TimeGenerated),
+    SourceCount=dcount(CallerIpAddress) by RequesterObjectId, AuthenticationType
+| extend ElapsedSeconds=(LastEvent - FirstEvent) / 1s
+| project-away RequesterObjectId
